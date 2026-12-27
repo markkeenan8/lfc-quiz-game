@@ -1,4 +1,5 @@
 name: Deploy GitHub Pages
+# Rebuild the published gh-pages branch when the workflow is updated.
 on:
   push:
     branches: [main]
