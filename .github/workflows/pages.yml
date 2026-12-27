@@ -1,5 +1,5 @@
 name: Deploy GitHub Pages
-# Rebuild the published gh-pages branch when the workflow is updated.
+# Rebuild the published gh-pages branch after the club-record question bank changes.
 on:
   push:
     branches: [main]
