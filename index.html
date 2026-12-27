@@ -533,9 +533,17 @@ const bank=[
   ["2016–17 · Home conceded 1", "Name a club that scored exactly 1 goal against Liverpool at Anfield in the 2016–17 Premier League season.", "Arsenal:The Gunners|Chelsea|Everton", "Leicester City:Leicester|West Bromwich Albion:West Brom|Burnley", "Stoke City:Stoke|Watford|Hull City"],
   ["2017–18 · Away scored 2", "Name a club Liverpool scored exactly 2 goals against when Liverpool played away from home in the 2017–18 Premier League season.", "Southampton|Crystal Palace:Palace", "West Bromwich Albion:West Brom", "Burnley"]
 ]
+const difficultyPools=[
+ bank.filter(q=>q[2].split('|').length>=3),
+ bank.filter(q=>q[2].split('|').length===2),
+ bank.filter(q=>q[2].split('|').length===1)
+]
+function levelForSlot(i){return i<3?'Easy':i<5?'Medium':'Hard'}
+function pickQuestion(seed,i){const group=i<3?0:i<5?1:2,pool=difficultyPools[group];return pool[(Math.abs(seed)+i*19)%pool.length]}
+function hintFor(q){const answer=q[2].split('|')[0].split(':')[0];return 'A common answer starts with “'+answer[0]+'” and has '+answer.replace(/[^a-z]/gi,'').length+' letters.'}
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g,'')
 function play(s,a,day){
- const bankVersion=2
+ const bankVersion=3
  if(s.game&&s.game.bankVersion!==bankVersion&&s.game.results?.length<7)delete s.game
  if(s.daily&&s.daily.bankVersion!==bankVersion&&s.daily.results?.length<7)delete s.daily
  const today=a.practice?'practice':day
@@ -546,7 +554,7 @@ function play(s,a,day){
  const g=s.game
  const view={history:s.history,active:g?.day===day||s.daily?.day===day}
  if(!g||!a.action)return view
- const i=g.results.length,q=bank[(g.seed+i*5)%bank.length]
+ const i=g.results.length,q=pickQuestion(g.seed,i)
  let error=''
  if(i<7){
  if(!g.end&&['start','next'].includes(a.action))g.end=Date.now()+25000
@@ -568,7 +576,7 @@ function play(s,a,day){
  }
  }
  }
- return {...view,...g,seed:undefined,question:g.end?q.slice(0,2):null,left:g.end-Date.now(),error}
+ return {...view,...g,seed:undefined,question:g.end?[...q.slice(0,2),levelForSlot(i),hintFor(q)]:null,left:g.end-Date.now(),error}
 }
 
 offline=true
@@ -581,10 +589,10 @@ async function api(a){
 function home(){
  clearInterval(tick)
  app.className=''
- app.innerHTML=`<div class=hero><div class=tag>Daily challenge</div><h1>LIVERPOOL<br><em>FC QUIZ</em></h1><small>7 from 514 questions &nbsp; / &nbsp; ${localStorage.timer==='off'?'Untimed':'25 sec each'}</small><p>The rarer your answer, the further you go.</p></div>
+ app.innerHTML=`<div class=hero><div class=tag>Daily challenge</div><h1>LIVERPOOL<br><em>FC QUIZ</em></h1><small>7 from 514 questions &nbsp; / &nbsp; ${localStorage.timer==='off'?'Untimed':'25 sec each'}</small><p>Three easier, two medium and two harder questions. The rarer your answer, the further you go.</p></div>
 <div class=panel><div class=tiers><div><b>1×</b>Common</div><div><b>2×</b>Uncommon</div><div><b>3×</b>Rare</div></div>
 <button class=primary onclick="start(false)">${data.history?.[day()]?'View today’s result':data.active?'Resume today’s quiz':'Start today’s quiz'} &nbsp; →</button>
-<details><summary>How to play</summary><p>Give one correct answer to each question. Surnames count. Wrong guesses are free, so keep trying until time runs out. Pass to move on for zero points.</p><p>Each correct answer moves the ball 1, 2 or 3 spaces out of 21. Rarity is set in advance. Everyone gets the same daily round, refreshed at midnight UK time. Practice doesn’t affect your streak.</p></details></div>`
+<details><summary>How to play</summary><p>Give one correct answer to each question. Surnames count. Wrong guesses are free, so keep trying until time runs out. Pass to move on for zero points.</p><p>Each correct answer moves the ball 1, 2 or 3 spaces out of 21. Rarity is set in advance. Everyone gets the same daily mix of three easy, two medium and two hard questions, refreshed at midnight UK time. Use an optional hint if you get stuck. Practice doesn’t affect your streak.</p></details></div>`
 }
 function pop(title,body){modal.innerHTML=`<div class=row><h2>${title}</h2><button onclick="modal.close()" aria-label="Close">✕</button></div>`+body;modal.showModal()}
 function privacy(){pop('Privacy',offline?'<p>Progress and preferences stay in this browser. Clear site data to remove them.</p>':'<p>A random guest cookie links this browser to your game progress, accepted answers and scores on the server. Settings stay in your browser. No email is required. Clearing cookies loses access to your history.</p>')}
@@ -597,6 +605,7 @@ function journal(){
  if(Date.parse(day())-last>86400000)streak=0
  pop('Your journal',`<p>${dates.length} played · ${streak} day streak · Best streak ${best}</p><p>Average ${(sum(scores)/(scores.length||1)).toFixed(1)} / 21 · ${Object.values(h).flat().filter(x=>x===3).length} rare answers</p><small>Recent matches</small>`+(dates.reverse().slice(0,30).map(d=>`<div class="line row">${d}<b>${sum(h[d])} / 21</b></div>`).join('')||'<p>Finish today’s quiz to start your streak.</p>'))
 }
+function hint(){hintline.textContent=data.question?.[3]||''}
 function start(p){practice=p;send('start')}
 async function send(action,value=''){
  if(busy)return
@@ -614,7 +623,7 @@ function render(){
  app.className='play'
  app.innerHTML=`<div class=hero><div class=row><small>${practice?'Practice':'Daily'} · ${n===7?'Full time':'Question '+(n+!!q)+' of 7'}</small><b>${score} / 21 pts</b></div>
  <div class=pitch><span style="left:${score/21*100}%">⚽</span></div></div><div class=panel>`+
- (q?`<div class=row><small>${q[0]}</small><span id=clock>∞</span></div><h2>${q[1]}</h2><form onsubmit="event.preventDefault();send('guess',answer.value)"><input id=answer maxlength=80 required aria-label="Your answer" placeholder="Your answer" autocomplete=off><button class=primary>Go →</button></form><p role=status id=msg>${error}</p><button onclick="send('pass')">Pass question →</button>`:
+ (q?`<div class=row><small>${q[0]} · ${q[2]}</small><span id=clock>∞</span></div><h2>${q[1]}</h2><form onsubmit="event.preventDefault();send('guess',answer.value)"><input id=answer maxlength=80 required aria-label="Your answer" placeholder="Your answer" autocomplete=off><button class=primary>Go →</button></form><p role=status id=msg>${error}</p><button type=button onclick="hint()">Need a hint?</button><p role=status id=hintline></p><button onclick="send('pass')">Pass question →</button>`:
  n===7?`<h2>Full time · ${score}/21</h2>${r.map(x=>`<div class="line row"><div><small class=muted>${x.topic}</small><br>${x.name}</div><b class=gold>${x.x}×</b></div>`).join('')}<p>3× answer to the final question: ${last.rare}</p><button class=primary onclick="shareScore()">Share result</button><button onclick="home()">Back home</button>`:
  `<small>${last.topic}</small><h2>${last.name} <span class=gold>${last.x}×</span></h2><p>${['No points','Common · +1 point','Uncommon · +2 points','Rare · +3 points'][last.x]}</p>${last.x<3?'<p>3× answer: '+last.rare+'</p>':''}<button class=primary onclick="send('next')">Next question →</button>`)+ '</div>'
  if(q){
