@@ -1,5 +1,5 @@
 name: Deploy GitHub Pages
-# Rebuild the published gh-pages branch after another question bank expansion.
+# Rebuild the published gh-pages branch after content edits.
 on:
   push:
     branches: [main]
