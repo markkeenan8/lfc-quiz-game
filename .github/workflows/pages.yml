@@ -1,8 +1,8 @@
 name: Deploy GitHub Pages
-# Rebuild the published gh-pages branch after content edits.
+# Build the browser-only quiz from the main source before publishing.
 on:
   push:
-    branches: [main, gh-pages]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,11 +19,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          ref: gh-pages
+          node-version: 24
+      - name: Build browser-only quiz
+        run: node export.js index.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: '.'
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .
       - id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
