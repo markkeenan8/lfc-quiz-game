@@ -12,7 +12,7 @@ p{line-height:1.55;color:#51574f}footer{text-align:center;color:var(--muted);fon
 </style>
 <header><button class=logo onclick="home()"><svg viewBox="0 0 36 40"><path fill="#e12637" stroke="#ff5860" d="M2 4L18 1L34 4V20Q34 30 18 39Q2 30 2 20Z"/><path d="M11 10V27M23 10L12 19L23 28M21 18H27M22 22H26" stroke-width="3"/></svg>KOP <em>IQ</em></button>
 <nav><button aria-label="Journal" onclick="journal()"><svg viewBox="0 0 24 24"><path d="M4 20V5Q4 3 6 3H20V21H6Q2 19 6 17H20M9 8H15M9 12H13"/></svg><span>Journal</span></button><button aria-label="Settings" onclick="settings()"><svg viewBox="0 0 24 24"><path d="M3 6H7M11 6H21M3 18H13M17 18H21"/><circle cx="9" cy="6" r="2.5"/><circle cx="15" cy="18" r="2.5"/></svg></button></nav></header>
-<main id="app"></main><footer><button onclick="start(true)">Practice round</button> · <button onclick="about()">About</button> · <button onclick="contact()">Contact / feedback</button> · <button onclick="privacy()">Privacy</button><br>Unofficial Liverpool FC fan quiz · Results data: OpenFootball (CC0)</footer>
+<main id="app"></main><footer><button onclick="start(true)">Practice round</button> · <button onclick="about()">About</button> · <button onclick="contact()">Contact / feedback</button> · <button onclick="privacy()">Privacy</button><br>Unofficial Liverpool FC fan quiz</footer>
 <dialog id="modal"></dialog>
 <script>
 let data={},practice=false,busy=false,tick,offline=false,lastRejected=''
@@ -22,7 +22,7 @@ async function api(a){return (await fetch('/api',{method:'POST',headers:{'Conten
 function home(){
  clearInterval(tick)
  app.className=''
- app.innerHTML=`<div class=hero><div class=tag>Daily challenge</div><h1>LIVERPOOL<br><em>FC QUIZ</em></h1><small>7 from 514 questions &nbsp; / &nbsp; ${localStorage.timer==='off'?'Untimed':'25 sec each'}</small><p>The rarer your answer, the further you go.</p></div>
+ app.innerHTML=`<div class=hero><div class=tag>Daily challenge</div><h1>LIVERPOOL<br><em>FC QUIZ</em></h1><small>7 from 112 questions &nbsp; / &nbsp; ${localStorage.timer==='off'?'Untimed':'25 sec each'}</small><p>The rarer your answer, the further you go.</p></div>
 <div class=panel><div class=tiers><div><b>1×</b>Common</div><div><b>2×</b>Uncommon</div><div><b>3×</b>Rare</div></div>
 <button class=primary onclick="start(false)">${data.history?.[day()]?'View today’s result':data.active?'Resume today’s quiz':'Start today’s quiz'} &nbsp; →</button>
 <details><summary>How to play</summary><p>Everyone gets the same seven questions each day. Give one valid answer per question; surnames and listed aliases count. Wrong guesses cost nothing, so keep trying until time runs out. Pass for zero points.</p><p>Common answers score 1×, uncommon answers 2× and rare answers 3×. Rarity is set before the round. Your score moves the ball along the 21 point pitch. The daily set changes at midnight UK time. Practice rounds don’t affect your journal or streak.</p></details></div>`
